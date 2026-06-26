@@ -92,7 +92,7 @@ public struct ConsoleFragmentLogger<T: LoggerFragment>: LogHandler, Sendable {
         var record = LogRecord(
             level: event.level,
             message: event.message,
-            metadata: event.metadata,
+            metadata: event.metadataIncludingError,
             source: event.source,
             file: event.file,
             function: event.function,
@@ -105,6 +105,26 @@ public struct ConsoleFragmentLogger<T: LoggerFragment>: LogHandler, Sendable {
 
         self.fragment.write(&record, to: &output)
         self.console.output(output.text)
+    }
+}
+
+extension LogEvent {
+    var metadataIncludingError: Logger.Metadata? {
+        if var metadata, let error {
+            metadata["error.type"] = "\(type(of: error))"
+            metadata["error.description"] = "\(error)"
+            return metadata
+        }
+        if let metadata {
+            return metadata
+        }
+        if let error {
+            return [
+                "error.type": "\(type(of: error))",
+                "error.description": "\(error)"
+            ]
+        }
+        return nil
     }
 }
 
